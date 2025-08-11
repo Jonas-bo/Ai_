@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>يونس — مدرّب الذكاء الاصطناعي</title>
+  <meta name="description" content="واجهة تدريب ودردشة لنموذج LSTM — يعمل على الموبايل (نسخة أولية)" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">ي</div>
+        <div>
+          <h1>يونس — مدرّب الذكاء الاصطناعي</h1>
+          <p class="lead">نسخة تجريبية — واجهة تدريب، دردشة، وعرض إحصاءات</p>
+        </div>
+      </div>
+      <nav class="nav" role="tablist" aria-label="أقسام التطبيق">
+        <button class="tab-btn active" data-target="training-panel" title="التدريب">📂 تدريب</button>
+        <button class="tab-btn" data-target="chat-panel" title="الدردشة">💬 دردشة</button>
+        <button class="tab-btn" data-target="brain-panel" title="العقل">🧠 عقل</button>
+        <button class="tab-btn" data-target="stats-panel" title="إحصاءات">📊 إحصاءات</button>
+      </nav>
+    </header>
+
+    <main class="layout">
+      <section class="panels">
+
+        <!-- Training Panel -->
+        <div id="training-panel" class="panel active card">
+          <h2>التدريب</h2>
+          <div class="muted">حمّل ملفات نصية كبيرة أو ألصق نص يدويًا. النظام يقسم البيانات دفعات (مثلاً 50 ميغا) ويعلّم النموذج تدريجيًا.</div>
+
+          <div class="field">
+            <label>رفع ملف نصي</label>
+            <input id="fileInput" type="file" accept=".txt" />
+            <div class="muted small">أو ألصق نصًا أدناه لبدء التدريب على جزء صغير للتجربة.</div>
+
+            <label>لصق نص للتجربة</label>
+            <textarea id="manualText" placeholder="أدخل نصًا أو جزءًا من بياناتك هنا..."></textarea>
+
+            <div class="controls">
+              <select id="chunkSize">
+                <option value="5242880">5 ميغا/دفعة</option>
+                <option value="10485760">10 ميغا/دفعة</option>
+                <option value="52428800" selected>50 ميغا/دفعة (مقترح)</option>
+              </select>
+              <input id="seqLen" type="number" min="16" max="512" value="128" />
+              <input id="batchSize" type="number" min="1" max="64" value="8" />
+            </div>
+
+            <div class="row">
+              <button id="startTrain" class="btn">ابدأ التدريب</button>
+              <button id="stopTrain" class="btn ghost">إيقاف</button>
+            </div>
+
+            <div class="progress"><i id="progressBar"></i></div>
+            <pre id="trainLog" class="log"></pre>
+          </div>
+        </div>
+
+        <!-- Chat Panel -->
+        <div id="chat-panel" class="panel card">
+          <h2>الدردشة</h2>
+          <div class="chat-window" id="chatWindow" role="log" aria-live="polite"></div>
+          <div class="row">
+            <input id="chatInput" type="text" placeholder="اكتب سؤالك..." />
+            <button id="sendChat" class="btn">إرسال</button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Sidebar: Brain + Stats -->
+      <aside>
+        <div id="brain-panel" class="card panel active">
+          <h3>العقل — طريقة التفكير</h3>
+          <div class="brain-viz" id="brainViz">visualization placeholder</div>
+          <div class="muted small">هنا سنعرض خريطة بسيطة لطبقات الشبكة وتدفق البيانات أثناء توليد رد.</div>
+        </div>
+
+        <div id="stats-panel" class="card panel">
+          <h3>الإحصاءات</h3>
+          <div class="stats-grid">
+            <div class="stat">
+              <h3 id="paramCount">—</h3>
+              <p>عدد المعلمات (Approx)</p>
+            </div>
+            <div class="stat">
+              <h3 id="samplesProcessed">0</h3>
+              <p>عينات معالجة</p>
+            </div>
+            <div class="stat">
+              <h3 id="modelSize">—</h3>
+              <p>حجم النموذج (ملف)</p>
+            </div>
+            <div class="stat">
+              <h3 id="currentLoss">—</h3>
+              <p>خسارة حديثة (Loss)</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+    </main>
+
+    <footer class="card">
+      <div class="muted">نسخة تجريبية — سيتم إضافة نموذج LSTM وتكامل TensorFlow.js في الخطوات التالية.</div>
+    </footer>
+  </div>
+
+  <!-- مكتبات جاهزة -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.12.0/dist/tf.min.js"></script>
+
+  <!-- ملفات الجافاسكربت الخاصة بالمشروع (سننشئها تاليًا) -->
+  <script src="tokenizer.js"></script>
+  <script src="model.js"></script>
+  <script src="storage.js"></script>
+  <script src="app.js"></script>
+
+  <script>
+    // تبديل الألواح - نفس السلوك الموجود سابقاً
+    document.querySelectorAll('.tab-btn').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.target;
+        document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+        const el = document.getElementById(target);
+        if(el) el.classList.add('active');
+      })
+    });
+  </script>
+</body>
+</html>
